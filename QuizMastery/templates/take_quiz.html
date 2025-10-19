@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+
+{% block title %}{{ quiz.title }} - Прохождение квиза{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Quiz Timer -->
+    <div class="row mb-4">
+        <div class="col">
+            <div class="card border-warning">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-brain me-2 text-primary"></i>{{ quiz.title }}
+                        </h5>
+                        <div class="text-end">
+                            <div class="h4 mb-0" id="timer">
+                                <i class="fas fa-clock text-warning me-2"></i>
+                                <span id="time-display">{{ '%02d:%02d' % (quiz.time_limit // 60, quiz.time_limit % 60) }}</span>
+                            </div>
+                            <small class="text-muted">Осталось времени</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quiz Form -->
+    <form id="quiz-form" method="POST" action="{{ url_for('submit_quiz', quiz_id=quiz.id) }}">
+         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <div class="row">
+            <div class="col-lg-8">
+                <!-- Questions -->
+                {% for question in quiz.questions %}
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-body">
+                        <div class="d-flex align-items-start mb-3">
+                            <span class="badge bg-primary me-3 fs-6">{{ loop.index }}</span>
+                            <div class="flex-grow-1">
+                                <h5 class="mb-3">{{ question.question_text }}</h5>
+                                
+                                <!-- Answer Options -->
+                                <div class="list-group">
+                                    {% for answer in question.answers %}
+                                    <label class="list-group-item list-group-item-action">
+                                        <div class="d-flex align-items-center">
+                                            <input type="radio" name="question_{{ question.id }}" value="{{ answer.id }}" class="form-check-input me-3" required>
+                                            <span>{{ answer.answer_text }}</span>
+                                        </div>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                                
+                                <div class="mt-2">
+                                    <small class="text-muted">
+                                        <i class="fas fa-star me-1"></i>{{ question.points }} балл{% if question.points > 1 %}ов{% endif %}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Sidebar -->
+            <div class="col-lg-4">
+                <div class="sticky-top" style="top: 1rem;">
+                    <!-- Progress Card -->
+                    <div class="card border-0 shadow-sm mb-4">
+                        <div class="card-body">
+                            <h6 class="text-primary mb-3">
+                                <i class="fas fa-tasks me-2"></i>Прогресс
+                            </h6>
+                            
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <small>Отвечено вопросов</small>
+                                    <small id="progress-text">0 из {{ quiz.questions|length }}</small>
+                                </div>
+                                <div class="progress">
+                                    <div class="progress-bar" id="progress-bar" role="progressbar" style="width: 0%"></div>
+                                </div>
+                            </div>
+                            
+                            <!-- Question Navigator -->
+                            <div class="row g-1">
+                                {% for question in quiz.questions %}
+                                <div class="col-3">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm w-100 question-nav" data-question="{{ loop.index }}">
+                                        {{ loop.index }}
+                                    </button>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Submit Card -->
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body">
+                            <h6 class="text-success mb-3">
+                                <i class="fas fa-check-circle me-2"></i>Завершение
+                            </h6>
+                            
+                            <div class="d-grid gap-2">
+                                <button type="button" class="btn btn-success btn-lg" id="submit-btn" disabled onclick="submitQuiz()">
+                                    <i class="fas fa-check me-2"></i>Завершить квиз
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="window.history.back()">
+                                    <i class="fas fa-arrow-left me-2"></i>Назад
+                                </button>
+                            </div>
+                            
+                            <div class="alert alert-warning mt-3 mb-0" role="alert">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                <small>Убедитесь, что ответили на все вопросы перед отправкой!</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Time Up Modal -->
+<div class="modal fade" id="timeUpModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-clock text-warning me-2"></i>Время истекло!
+                </h5>
+            </div>
+            <div class="modal-body">
+                <p>Время на прохождение квиза закончилось. Квиз будет автоматически отправлен.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="submitQuiz()">
+                    <i class="fas fa-check me-2"></i>Отправить результаты
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let quizId = {{ quiz.id }};
+let timeLimit = {{ quiz.time_limit }};
+let timeRemaining = timeLimit;
+let timerInterval;
+
+// Start timer
+function startTimer() {
+    timerInterval = setInterval(function() {
+        timeRemaining--;
+        updateTimerDisplay();
+        
+        if (timeRemaining <= 0) {
+            timeUp();
+        }
+    }, 1000);
+}
+
+// Update timer display
+function updateTimerDisplay() {
+    const minutes = Math.floor(timeRemaining / 60);
+    const seconds = timeRemaining % 60;
+    document.getElementById('time-display').textContent = 
+        String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+    
+    // Change color when time is running low
+    if (timeRemaining <= 60) {
+        document.getElementById('timer').className = 'h4 mb-0 text-danger';
+    } else if (timeRemaining <= 300) {
+        document.getElementById('timer').className = 'h4 mb-0 text-warning';
+    }
+}
+
+// Handle time up
+function timeUp() {
+    clearInterval(timerInterval);
+    const modal = new bootstrap.Modal(document.getElementById('timeUpModal'));
+    modal.show();
+}
+
+// Submit quiz
+function submitQuiz() {
+    const form = document.getElementById('quiz-form');
+    if (form) {
+        // Disable the submit button to prevent double submission
+        const submitBtn = document.getElementById('submit-btn');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Отправляем...';
+        }
+        form.submit();
+    }
+}
+
+// Update progress
+function updateProgress() {
+    const totalQuestions = {{ quiz.questions|length }};
+    
+    // Get unique question names to count answered questions correctly
+    const questionNames = new Set();
+    document.querySelectorAll('input[type="radio"]').forEach(radio => {
+        questionNames.add(radio.name);
+    });
+    
+    const answeredQuestions = new Set();
+    document.querySelectorAll('input[type="radio"]:checked').forEach(radio => {
+        answeredQuestions.add(radio.name);
+    });
+    
+    const answeredCount = answeredQuestions.size;
+    
+    // Update progress bar
+    const progressPercent = (answeredCount / totalQuestions) * 100;
+    document.getElementById('progress-bar').style.width = progressPercent + '%';
+    document.getElementById('progress-text').textContent = answeredCount + ' из ' + totalQuestions;
+    
+    // Update question navigation
+    {% for question in quiz.questions %}
+    const isAnswered{{ loop.index }} = document.querySelector('input[name="question_{{ question.id }}"]:checked') !== null;
+    const navBtn{{ loop.index }} = document.querySelector('.question-nav[data-question="{{ loop.index }}"]');
+    if (navBtn{{ loop.index }}) {
+        if (isAnswered{{ loop.index }}) {
+            navBtn{{ loop.index }}.classList.remove('btn-outline-secondary');
+            navBtn{{ loop.index }}.classList.add('btn-success', 'answered');
+        } else {
+            navBtn{{ loop.index }}.classList.remove('btn-success', 'answered');
+            navBtn{{ loop.index }}.classList.add('btn-outline-secondary');
+        }
+    }
+    {% endfor %}
+    
+    // Enable submit button if all questions answered
+    const submitBtn = document.getElementById('submit-btn');
+    if (answeredCount === totalQuestions) {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('btn-outline-success');
+        submitBtn.classList.add('btn-success');
+    } else {
+        submitBtn.disabled = true;
+        submitBtn.classList.remove('btn-success');
+        submitBtn.classList.add('btn-outline-success');
+    }
+}
+
+// Question navigation
+function scrollToQuestion(questionNum) {
+    const questions = document.querySelectorAll('.card');
+    if (questions[questionNum]) {
+        questions[questionNum].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    // Start timer
+    startTimer();
+    
+    // Add event listeners for radio buttons
+    document.querySelectorAll('input[type="radio"]').forEach(radio => {
+        radio.addEventListener('change', updateProgress);
+    });
+    
+    // Add event listeners for question navigation
+    document.querySelectorAll('.question-nav').forEach((btn, index) => {
+        btn.addEventListener('click', () => scrollToQuestion(index + 1));
+    });
+    
+    // Prevent accidental page refresh
+    window.addEventListener('beforeunload', function(e) {
+        if (timeRemaining > 0) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
+    
+    // Initial progress update
+    updateProgress();
+});
+
+// Auto-submit when time runs out
+function autoSubmit() {
+    submitQuiz();
+}
+</script>
+{% endblock %}

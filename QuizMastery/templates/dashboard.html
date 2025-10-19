@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block title %}Панель управления - QuizPlatform{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Welcome Section -->
+    <div class="row mb-4">
+        <div class="col">
+            <div class="card bg-primary bg-gradient text-white border-0">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <h1 class="h3 mb-2">Добро пожаловать, {{ current_user.username }}!</h1>
+                            <p class="mb-0 opacity-75">Продолжайте изучать новое и делиться знаниями</p>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-user-circle display-4 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <div class="bg-success bg-gradient rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 50px; height: 50px;">
+                        <i class="fas fa-star text-white"></i>
+                    </div>
+                    <h3 class="h4 mb-1">{{ current_user.total_score }}</h3>
+                    <p class="text-muted mb-0">Общий счет</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <div class="bg-info bg-gradient rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 50px; height: 50px;">
+                        <i class="fas fa-clipboard-check text-white"></i>
+                    </div>
+                    <h3 class="h4 mb-1">{{ current_user.quizzes_taken }}</h3>
+                    <p class="text-muted mb-0">Пройдено квизов</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <div class="bg-warning bg-gradient rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 50px; height: 50px;">
+                        <i class="fas fa-brain text-white"></i>
+                    </div>
+                    <h3 class="h4 mb-1">{{ created_quizzes|length }}</h3>
+                    <p class="text-muted mb-0">Создано квизов</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <div class="bg-primary bg-gradient rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 50px; height: 50px;">
+                        <i class="fas fa-chart-line text-white"></i>
+                    </div>
+                    <h3 class="h4 mb-1">{{ current_user.get_average_score() }}</h3>
+                    <p class="text-muted mb-0">Средний балл</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Recent Quiz Attempts -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-transparent border-0">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history me-2 text-primary"></i>Последние результаты
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_attempts %}
+                        <div class="list-group list-group-flush">
+                            {% for attempt in recent_attempts %}
+                            <div class="list-group-item border-0 px-0">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h6 class="mb-1">{{ attempt.quiz.title }}</h6>
+                                        <p class="text-muted mb-1">
+                                            {{ attempt.score }}/{{ attempt.max_score }} баллов 
+                                            ({{ attempt.get_percentage() }}%)
+                                        </p>
+                                        <small class="text-muted">
+                                            <i class="fas fa-clock me-1"></i>
+                                            {{ attempt.completed_at.strftime('%d.%m.%Y %H:%M') }}
+                                        </small>
+                                    </div>
+                                    <span class="badge bg-{{ 'success' if attempt.get_percentage() >= 70 else 'warning' if attempt.get_percentage() >= 50 else 'danger' }}">
+                                        {{ attempt.get_percentage() }}%
+                                    </span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="mt-3">
+                            <a href="{{ url_for('quiz_list') }}" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-plus me-1"></i>Пройти еще квиз
+                            </a>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-clipboard-list text-muted display-4 mb-3"></i>
+                            <p class="text-muted">Вы еще не проходили квизы</p>
+                            <a href="{{ url_for('quiz_list') }}" class="btn btn-primary">
+                                <i class="fas fa-play me-2"></i>Пройти первый квиз
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Created Quizzes -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-transparent border-0">
+                    <h5 class="mb-0">
+                        <i class="fas fa-brain me-2 text-success"></i>Мои квизы
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if created_quizzes %}
+                        <div class="list-group list-group-flush">
+                            {% for quiz in created_quizzes %}
+                            <div class="list-group-item border-0 px-0">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h6 class="mb-1">{{ quiz.title }}</h6>
+                                        <p class="text-muted mb-1">{{ quiz.get_total_questions() }} вопросов</p>
+                                        <small class="text-muted">
+                                            <i class="fas fa-calendar me-1"></i>
+                                            {{ quiz.created_at.strftime('%d.%m.%Y') }}
+                                        </small>
+                                    </div>
+                                    <div class="btn-group" role="group">
+                                        <a href="{{ url_for('quiz_detail', quiz_id=quiz.id) }}" class="btn btn-outline-primary btn-sm">
+                                            Просмотр
+                                        </a>
+                                        <button type="button" class="btn btn-outline-danger btn-sm" 
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#deleteQuizModal{{ quiz.id }}"
+                                                title="Удалить квиз">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="mt-3">
+                            <a href="{{ url_for('create_quiz') }}" class="btn btn-outline-success btn-sm">
+                                <i class="fas fa-plus me-1"></i>Создать новый квиз
+                            </a>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-plus-circle text-muted display-4 mb-3"></i>
+                            <p class="text-muted">Вы еще не создали ни одного квиза</p>
+                            <a href="{{ url_for('create_quiz') }}" class="btn btn-success">
+                                <i class="fas fa-plus me-2"></i>Создать первый квиз
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Available Quizzes -->
+    {% if available_quizzes %}
+    <div class="row mt-4">
+        <div class="col">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0">
+                    <h5 class="mb-0">
+                        <i class="fas fa-fire me-2 text-danger"></i>Популярные квизы
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        {% for quiz in available_quizzes %}
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card border-0 bg-light">
+                                <div class="card-body">
+                                    <h6 class="card-title">{{ quiz.title }}</h6>
+                                    <p class="card-text text-muted small">
+                                        {{ quiz.description[:80] }}{% if quiz.description|length > 80 %}...{% endif %}
+                                    </p>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <small class="text-muted">
+                                            <i class="fas fa-question-circle me-1"></i>{{ quiz.get_total_questions() }}
+                                            <i class="fas fa-clock ms-2 me-1"></i>{{ (quiz.time_limit // 60) }}м
+                                        </small>
+                                        <a href="{{ url_for('quiz_detail', quiz_id=quiz.id) }}" class="btn btn-primary btn-sm">
+                                            Пройти
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Delete Quiz Modals -->
+{% for quiz in created_quizzes %}
+<div class="modal fade" id="deleteQuizModal{{ quiz.id }}" tabindex="-1" aria-labelledby="deleteQuizModalLabel{{ quiz.id }}" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteQuizModalLabel{{ quiz.id }}">
+                    <i class="fas fa-exclamation-triangle text-warning me-2"></i>Подтверждение удаления
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+            </div>
+            <div class="modal-body">
+                <p>Вы уверены, что хотите удалить квиз <strong>"{{ quiz.title }}"</strong>?</p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-warning me-2"></i>
+                    <small><strong>Внимание:</strong> Это действие необратимо. Все результаты и статистика по этому квизу будут потеряны.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i>Отмена
+                </button>
+                <form action="{{ url_for('delete_quiz', quiz_id=quiz.id) }}" method="POST" style="display: inline;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash me-2"></i>Удалить квиз
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+{% endblock %}

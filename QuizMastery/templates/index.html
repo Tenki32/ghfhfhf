@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Добро пожаловать - QuizPlatform{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="bg-primary bg-gradient">
+    <div class="container py-5">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h1 class="display-4 text-white fw-bold mb-3">
+                    <i class="fas fa-brain me-3"></i>QuizPlatform
+                </h1>
+                <p class="lead text-white-50 mb-4">
+                    Создавайте увлекательные квизы, проверяйте свои знания и соревнуйтесь с другими пользователями!
+                </p>
+                {% if not current_user.is_authenticated %}
+                <div class="d-grid gap-2 d-md-flex">
+                    <a href="{{ url_for('register') }}" class="btn btn-light btn-lg me-md-2">
+                        <i class="fas fa-user-plus me-2"></i>Зарегистрироваться
+                    </a>
+                    <a href="{{ url_for('quiz_list') }}" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-list me-2"></i>Посмотреть квизы
+                    </a>
+                </div>
+                {% else %}
+                <a href="{{ url_for('dashboard') }}" class="btn btn-light btn-lg">
+                    <i class="fas fa-tachometer-alt me-2"></i>Перейти к панели управления
+                </a>
+                {% endif %}
+            </div>
+            <div class="col-lg-6 text-center">
+                <i class="fas fa-graduation-cap display-1 text-white-50"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Features Section -->
+<div class="container py-5">
+    <div class="row text-center mb-5">
+        <div class="col">
+            <h2 class="h1 mb-3">Возможности платформы</h2>
+            <p class="lead text-muted">Все что нужно для создания и прохождения квизов</p>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <div class="bg-primary bg-gradient rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                        <i class="fas fa-plus text-white"></i>
+                    </div>
+                    <h5 class="card-title">Создание квизов</h5>
+                    <p class="card-text text-muted">Легко создавайте собственные квизы с различными типами вопросов и настройками времени.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <div class="bg-success bg-gradient rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                        <i class="fas fa-clock text-white"></i>
+                    </div>
+                    <h5 class="card-title">Таймер</h5>
+                    <p class="card-text text-muted">Ограниченное время делает прохождение квизов более захватывающим и честным.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <div class="bg-warning bg-gradient rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                        <i class="fas fa-trophy text-white"></i>
+                    </div>
+                    <h5 class="card-title">Рейтинг</h5>
+                    <p class="card-text text-muted">Зарабатывайте баллы за правильные ответы и соревнуйтесь в таблице лидеров.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Latest Quizzes -->
+{% if quizzes %}
+<div class="bg-light bg-gradient py-5">
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col">
+                <h2 class="h1 text-center mb-3">Последние квизы</h2>
+                <p class="lead text-center text-muted">Попробуйте новые квизы от наших пользователей</p>
+            </div>
+        </div>
+        
+        <div class="row g-4">
+            {% for quiz in quizzes %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ quiz.title }}</h5>
+                        <p class="card-text text-muted">{{ quiz.description[:100] }}{% if quiz.description|length > 100 %}...{% endif %}</p>
+                        
+                        <div class="d-flex justify-content-between align-items-center text-muted small mb-3">
+                            <span><i class="fas fa-question-circle me-1"></i>{{ quiz.get_total_questions() }} вопросов</span>
+                            <span><i class="fas fa-clock me-1"></i>{{ (quiz.time_limit // 60) }} мин</span>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">
+                                <i class="fas fa-user me-1"></i>{{ quiz.creator.username }}
+                            </small>
+                            <a href="{{ url_for('quiz_detail', quiz_id=quiz.id) }}" class="btn btn-primary btn-sm">
+                                Пройти квиз
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="text-center mt-4">
+            <a href="{{ url_for('quiz_list') }}" class="btn btn-outline-primary btn-lg">
+                <i class="fas fa-list me-2"></i>Посмотреть все квизы
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Stats Section -->
+<div class="container py-5">
+    <div class="row text-center">
+        <div class="col-md-3 mb-4">
+            <div class="bg-primary bg-gradient rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                <i class="fas fa-users text-white h3 mb-0"></i>
+            </div>
+            <h3 class="h4">Пользователи</h3>
+            <p class="text-muted">Присоединяйтесь к сообществу любителей знаний</p>
+        </div>
+        
+        <div class="col-md-3 mb-4">
+            <div class="bg-success bg-gradient rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                <i class="fas fa-brain text-white h3 mb-0"></i>
+            </div>
+            <h3 class="h4">Квизы</h3>
+            <p class="text-muted">Разнообразные темы и уровни сложности</p>
+        </div>
+        
+        <div class="col-md-3 mb-4">
+            <div class="bg-warning bg-gradient rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                <i class="fas fa-star text-white h3 mb-0"></i>
+            </div>
+            <h3 class="h4">Баллы</h3>
+            <p class="text-muted">Зарабатывайте очки за правильные ответы</p>
+        </div>
+        
+        <div class="col-md-3 mb-4">
+            <div class="bg-info bg-gradient rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                <i class="fas fa-chart-line text-white h3 mb-0"></i>
+            </div>
+            <h3 class="h4">Прогресс</h3>
+            <p class="text-muted">Отслеживайте свои достижения</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

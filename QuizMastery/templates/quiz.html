@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block title %}{{ quiz.title }} - Quiz Platform{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- Quiz Header -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <h4 class="card-title mb-1">{{ quiz.title }}</h4>
+                    <small class="text-muted">{{ quiz.description }}</small>
+                </div>
+                <div class="text-end">
+                    <div id="timer" class="timer-display fs-4 fw-bold"></div>
+                    <small class="text-muted">Осталось времени</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz Form -->
+        <form method="POST" action="{{ url_for('submit_quiz') }}" id="quiz-form">
+            {% for question in questions %}
+            <div class="card mb-4 question-card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <span class="badge bg-primary me-2">{{ loop.index }}</span>
+                        {{ question.question_text }}
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for answer in question.answers %}
+                        <div class="col-12 mb-2">
+                            <div class="form-check answer-option">
+                                <input class="form-check-input" type="radio" 
+                                       name="question_{{ question.id }}" 
+                                       id="answer_{{ answer.id }}" 
+                                       value="{{ answer.id }}" required>
+                                <label class="form-check-label w-100" for="answer_{{ answer.id }}">
+                                    <div class="answer-text">{{ answer.answer_text }}</div>
+                                </label>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+
+            <!-- Progress Bar -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>Прогресс:</span>
+                        <span id="progress-text">0 / {{ questions|length }}</span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar" id="progress-bar" role="progressbar" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="text-center mb-4">
+                <button type="submit" class="btn btn-success btn-lg" id="submit-btn" disabled>
+                    <i data-feather="check-circle" class="me-2"></i>Завершить квиз
+                </button>
+                <div class="mt-2">
+                    <small class="text-muted">Убедитесь, что ответили на все вопросы</small>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Quiz Info Sidebar -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i data-feather="info" class="me-2"></i>Информация о квизе
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="quiz-info">
+                    <div class="mb-3">
+                        <strong>Вопросов:</strong> {{ questions|length }}
+                    </div>
+                    <div class="mb-3">
+                        <strong>Время:</strong> {{ quiz.time_limit // 60 }} мин {{ quiz.time_limit % 60 }} сек
+                    </div>
+                    <div class="mb-3">
+                        <strong>Баллов за вопрос:</strong> {{ quiz.points_per_question }}
+                    </div>
+                    <div class="mb-3">
+                        <strong>Максимум баллов:</strong> {{ questions|length * quiz.points_per_question }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i data-feather="navigation" class="me-2"></i>Навигация по вопросам
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="question-nav">
+                    {% for question in questions %}
+                    <button type="button" class="btn btn-outline-secondary btn-sm me-2 mb-2 question-nav-btn" 
+                            data-question="{{ loop.index }}">
+                        {{ loop.index }}
+                    </button>
+                    {% endfor %}
+                </div>
+                <hr>
+                <div class="legend">
+                    <div class="d-flex align-items-center mb-1">
+                        <div class="btn btn-outline-secondary btn-sm me-2 disabled">1</div>
+                        <small>Не отвечено</small>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <div class="btn btn-success btn-sm me-2 disabled">1</div>
+                        <small>Отвечено</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Time Warning Modal -->
+<div class="modal fade" id="timeWarningModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i data-feather="clock" class="me-2"></i>Внимание!
+                </h5>
+            </div>
+            <div class="modal-body">
+                <p>Осталось менее 1 минуты! Поторопитесь с ответами.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Понятно</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Time Up Modal -->
+<div class="modal fade" id="timeUpModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i data-feather="clock" class="me-2"></i>Время истекло!
+                </h5>
+            </div>
+            <div class="modal-body">
+                <p>К сожалению, время на прохождение квиза закончилось. Квиз будет завершен автоматически.</p>
+            </div>
+            <div class="modal-footer">
+                <a href="{{ url_for('index') }}" class="btn btn-primary">Вернуться на главную</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/quiz.js') }}"></script>
+<script>
+    // Initialize quiz timer
+    const quizTimer = new QuizTimer({
+        quizId: {{ quiz.id }},
+        totalTime: {{ quiz.time_limit }},
+        warningTime: 60,
+        onWarning: function() {
+            const warningModal = new bootstrap.Modal(document.getElementById('timeWarningModal'));
+            warningModal.show();
+        },
+        onTimeUp: function() {
+            const timeUpModal = new bootstrap.Modal(document.getElementById('timeUpModal'));
+            timeUpModal.show();
+            // Disable form submission
+            document.getElementById('quiz-form').style.pointerEvents = 'none';
+        }
+    });
+
+    // Initialize quiz progress tracker
+    const progressTracker = new QuizProgressTracker({
+        totalQuestions: {{ questions|length }},
+        onProgressUpdate: function(answered, total) {
+            document.getElementById('progress-text').textContent = `${answered} / ${total}`;
+            const percentage = (answered / total) * 100;
+            document.getElementById('progress-bar').style.width = `${percentage}%`;
+            
+            // Enable submit button if all questions are answered
+            document.getElementById('submit-btn').disabled = answered < total;
+        }
+    });
+
+    // Initialize feather icons after dynamic content
+    feather.replace();
+</script>
+{% endblock %}

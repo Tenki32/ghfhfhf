@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block title %}Результат квиза - {{ attempt.quiz.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Result Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <div class="text-center">
+                <div class="mb-4">
+                    {% if attempt.get_percentage() >= 80 %}
+                        <i class="fas fa-trophy text-warning display-1 mb-3"></i>
+                        <h1 class="h2 text-success">Отличный результат!</h1>
+                    {% elif attempt.get_percentage() >= 60 %}
+                        <i class="fas fa-medal text-info display-1 mb-3"></i>
+                        <h1 class="h2 text-primary">Хороший результат!</h1>
+                    {% else %}
+                        <i class="fas fa-thumbs-up text-secondary display-1 mb-3"></i>
+                        <h1 class="h2 text-muted">Неплохая попытка!</h1>
+                    {% endif %}
+                </div>
+                
+                <h2 class="h4 text-muted mb-4">{{ attempt.quiz.title }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <!-- Score Card -->
+    <div class="row justify-content-center mb-4">
+        <div class="col-md-8 col-lg-6">
+            <div class="card border-0 shadow-lg">
+                <div class="card-body text-center p-5">
+                    <div class="row">
+                        <div class="col-4">
+                            <div class="border-end">
+                                <div class="display-4 text-primary mb-2">{{ attempt.score }}</div>
+                                <p class="text-muted mb-0">Набрано баллов</p>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border-end">
+                                <div class="display-4 text-success mb-2">{{ attempt.get_percentage() }}%</div>
+                                <p class="text-muted mb-0">Процент</p>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="display-4 text-info mb-2">{{ attempt.max_score }}</div>
+                            <p class="text-muted mb-0">Максимум</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Additional Stats -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body">
+                    <i class="fas fa-clock text-warning h2 mb-3"></i>
+                    <h5 class="mb-1">{{ '%02d:%02d' % (attempt.time_taken // 60, attempt.time_taken % 60) }}</h5>
+                    <small class="text-muted">Время прохождения</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body">
+                    <i class="fas fa-check-circle text-success h2 mb-3"></i>
+                    <h5 class="mb-1">{{ attempt.get_correct_count() }}</h5>
+                    <small class="text-muted">Правильных ответов</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body">
+                    <i class="fas fa-times-circle text-danger h2 mb-3"></i>
+                    <h5 class="mb-1">{{ attempt.get_incorrect_count() }}</h5>
+                    <small class="text-muted">Неправильных ответов</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body">
+                    <i class="fas fa-calendar text-primary h2 mb-3"></i>
+                    <h5 class="mb-1">{{ attempt.completed_at.strftime('%d.%m') }}</h5>
+                    <small class="text-muted">Дата прохождения</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Results -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list-alt me-2 text-primary"></i>Подробные результаты
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% for response in attempt.responses %}
+                    <div class="border rounded p-3 mb-3 {{ 'bg-success bg-opacity-10 border-success' if response.is_correct else 'bg-danger bg-opacity-10 border-danger' }}">
+                        <div class="d-flex align-items-start">
+                            <span class="badge {{ 'bg-success' if response.is_correct else 'bg-danger' }} me-3 mt-1">
+                                {{ loop.index }}
+                            </span>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-2">{{ response.question.question_text }}</h6>
+                                
+                                <div class="mb-2">
+                                    <strong class="text-{{ 'success' if response.is_correct else 'danger' }}">
+                                        <i class="fas fa-{{ 'check' if response.is_correct else 'times' }} me-1"></i>
+                                        Ваш ответ:
+                                    </strong>
+                                    {{ response.selected_answer.answer_text if response.selected_answer else 'Не отвечено' }}
+                                </div>
+                                
+                                {% if not response.is_correct %}
+                                    {% for answer in response.question.answers %}
+                                        {% if answer.is_correct %}
+                                        <div class="mb-2">
+                                            <strong class="text-success">
+                                                <i class="fas fa-lightbulb me-1"></i>
+                                                Правильный ответ:
+                                            </strong>
+                                            {{ answer.answer_text }}
+                                        </div>
+                                        {% break %}
+                                        {% endif %}
+                                    {% endfor %}
+                                {% endif %}
+                                
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <small class="text-muted">
+                                        <i class="fas fa-star me-1"></i>
+                                        {{ response.question.points }} балл{% if response.question.points > 1 %}ов{% endif %}
+                                    </small>
+                                    <span class="badge {{ 'bg-success' if response.is_correct else 'bg-secondary' }}">
+                                        +{{ response.points_earned }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Actions -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h6 class="text-primary mb-3">
+                        <i class="fas fa-cog me-2"></i>Действия
+                    </h6>
+                    
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('quiz_detail', quiz_id=attempt.quiz.id) }}" class="btn btn-primary">
+                            <i class="fas fa-redo me-2"></i>Пройти еще раз
+                        </a>
+                        <a href="{{ url_for('quiz_list') }}" class="btn btn-outline-primary">
+                            <i class="fas fa-list me-2"></i>Другие квизы
+                        </a>
+                        <a href="{{ url_for('leaderboard') }}" class="btn btn-outline-success">
+                            <i class="fas fa-trophy me-2"></i>Таблица лидеров
+                        </a>
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-tachometer-alt me-2"></i>Панель управления
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Performance -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-success mb-3">
+                        <i class="fas fa-chart-pie me-2"></i>Статистика
+                    </h6>
+                    
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <small>Точность</small>
+                            <small>{{ attempt.get_percentage() }}%</small>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar bg-{{ 'success' if attempt.get_percentage() >= 70 else 'warning' if attempt.get_percentage() >= 50 else 'danger' }}" 
+                                 style="width: {{ attempt.get_percentage() }}%"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <div class="bg-success bg-opacity-10 rounded p-2">
+                                <div class="h6 text-success mb-0">{{ attempt.get_correct_count() }}</div>
+                                <small class="text-muted">Верно</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="bg-danger bg-opacity-10 rounded p-2">
+                                <div class="h6 text-danger mb-0">{{ attempt.get_incorrect_count() }}</div>
+                                <small class="text-muted">Неверно</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

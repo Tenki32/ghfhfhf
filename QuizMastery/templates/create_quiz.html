@@ -1,0 +1,579 @@
+{% extends "base.html" %}
+
+{% block title %}Создать квиз - QuizPlatform{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}">Панель управления</a></li>
+                    <li class="breadcrumb-item active">Создать квиз</li>
+                </ol>
+            </nav>
+            <h1 class="h2 mb-2">
+                <i class="fas fa-plus-circle me-3 text-success"></i>Создать новый квиз
+            </h1>
+            <p class="text-muted">Создайте увлекательный квиз для других пользователей</p>
+        </div>
+    </div>
+
+    <!-- Quiz Creation Form -->
+    <form method="POST" id="quiz-form">
+         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <div class="row">
+            <div class="col-lg-8">
+                <!-- Quiz Basic Info -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-transparent border-0">
+                        <h5 class="mb-0">
+                            <i class="fas fa-info-circle me-2 text-primary"></i>Основная информация
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="title" class="form-label">Название квиза <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="title" name="title" required maxlength="200" 
+                                   placeholder="Введите название вашего квиза">
+                            <div class="form-text">Краткое и понятное название</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Описание</label>
+                            <textarea class="form-control" id="description" name="description" rows="3" maxlength="1000"
+                                      placeholder="Опишите, о чем ваш квиз"></textarea>
+                            <div class="form-text">Необязательное описание квиза</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="time_limit" class="form-label">Время на прохождение (минуты) <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="time_limit" name="time_limit" 
+                                   min="1" max="180" value="10" required>
+                            <div class="form-text">Рекомендуется 1-2 минуты на вопрос</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Questions Section -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-transparent border-0">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">
+                                <i class="fas fa-question-circle me-2 text-warning"></i>Вопросы
+                            </h5>
+                            <button type="button" class="btn btn-success btn-sm" onclick="addQuestion()">
+                                <i class="fas fa-plus me-2"></i>Добавить вопрос
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="questions-container">
+                            <div class="text-center py-4 text-muted" id="no-questions">
+                                <i class="fas fa-question-circle display-4 mb-3 opacity-50"></i>
+                                <p>Пока нет вопросов. Добавьте первый вопрос для начала.</p>
+                            </div>
+                        </div>
+                        <input type="hidden" id="question_count" name="question_count" value="0">
+                    </div>
+                </div>
+
+                <!-- Submit Section -->
+                <div class="card border-success border-2 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-success mb-1">Готовы к публикации?</h6>
+                                <small class="text-muted">Убедитесь, что добавили все вопросы и проверили информацию</small>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-arrow-left me-2"></i>Отмена
+                                </a>
+                                <button type="submit" class="btn btn-success" id="submit-btn" disabled>
+                                    <i class="fas fa-check me-2"></i>Создать квиз
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="col-lg-4">
+                <div class="sticky-top" style="top: 1rem;">
+                    <!-- Preview Card -->
+                    <div class="card border-0 shadow-sm mb-4">
+                        <div class="card-body">
+                            <h6 class="text-primary mb-3">
+                                <i class="fas fa-eye me-2"></i>Предварительный просмотр
+                            </h6>
+                            
+                            <div id="quiz-preview">
+                                <div class="text-center py-4">
+                                    <i class="fas fa-brain text-muted display-4 mb-3 opacity-50"></i>
+                                    <h6 class="text-muted">Название квиза</h6>
+                                    <p class="text-muted small">Описание появится здесь</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Statistics Card -->
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body">
+                            <h6 class="text-info mb-3">
+                                <i class="fas fa-chart-bar me-2"></i>Статистика квиза
+                            </h6>
+                            
+                            <div class="row text-center g-3">
+                                <div class="col-6">
+                                    <div class="bg-light rounded p-2">
+                                        <div class="h6 text-primary mb-0" id="stats-questions">0</div>
+                                        <small class="text-muted">Вопросов</small>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="bg-light rounded p-2">
+                                        <div class="h6 text-success mb-0" id="stats-points">0</div>
+                                        <small class="text-muted">Баллов</small>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="bg-light rounded p-2">
+                                        <div class="h6 text-warning mb-0" id="stats-time">10</div>
+                                        <small class="text-muted">Минут</small>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="bg-light rounded p-2">
+                                        <div class="h6 text-info mb-0" id="stats-answers">0</div>
+                                        <small class="text-muted">Ответов</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Question Template -->
+<template id="question-template">
+    <div class="card border-0 bg-light mb-3 question-item" data-question-index="">
+        <div class="card-header bg-transparent border-0">
+            <div class="d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">
+                    <span class="badge bg-primary me-2 question-number">1</span>
+                    Вопрос
+                </h6>
+                <div>
+                    <button type="button" class="btn btn-outline-secondary btn-sm me-1" onclick="moveQuestion(this, 'up')">
+                        <i class="fas fa-arrow-up"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm me-1" onclick="moveQuestion(this, 'down')">
+                        <i class="fas fa-arrow-down"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeQuestion(this)">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label">Текст вопроса <span class="text-danger">*</span></label>
+                <textarea class="form-control question-text" rows="2" required 
+                         placeholder="Введите текст вопроса"></textarea>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">Тип вопроса</label>
+                    <select class="form-select question-type">
+                        <option value="multiple_choice">Множественный выбор</option>
+                        <option value="true_false">Верно/Неверно</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Баллы за вопрос</label>
+                    <input type="number" class="form-control question-points" min="1" max="10" value="1">
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label mb-0">Варианты ответов</label>
+                    <button type="button" class="btn btn-outline-success btn-sm" onclick="addAnswer(this)">
+                        <i class="fas fa-plus me-1"></i>Добавить ответ
+                    </button>
+                </div>
+                <div class="answers-container">
+                    <!-- Answers will be added here -->
+                </div>
+                <input type="hidden" class="answer-count" value="0">
+            </div>
+        </div>
+    </div>
+</template>
+
+<!-- Answer Template -->
+<template id="answer-template">
+    <div class="input-group mb-2 answer-item">
+        <div class="input-group-text">
+             <input type="checkbox" class="form-check-input correct-answer" name="" title="Правильный ответ">
+        </div>
+        <input type="text" class="form-control answer-text" placeholder="Введите вариант ответа" required maxlength="500">
+        <button type="button" class="btn btn-outline-danger" onclick="removeAnswer(this)">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+</template>
+{% endblock %}
+
+{% block scripts %}
+<script>
+
+
+    function renumberAllQuestions() {
+    const questions = document.querySelectorAll('.question-item');
+    const container = document.getElementById('questions-container');
+    const noQuestionsDiv = document.getElementById('no-questions');
+
+    if (questions.length === 0) {
+        if (noQuestionsDiv) {
+            noQuestionsDiv.style.display = 'block';
+        }
+        return;
+    }
+
+    questions.forEach((question, index) => {
+        question.querySelector('.question-number').textContent = index + 1;
+        question.dataset.questionIndex = index;
+
+        const questionText = question.querySelector('.question-text');
+        const questionType = question.querySelector('.question-type');
+        const questionPoints = question.querySelector('.question-points');
+        const answerCountInput = question.querySelector('.answer-count');
+
+        questionText.name = `question_${index}`;
+        questionType.name = `question_type_${index}`;
+        questionPoints.name = `points_${index}`;
+        if (answerCountInput) {
+            answerCountInput.name = `answer_count_${index}`;
+        }
+
+        const answers = question.querySelectorAll('.answer-item');
+        answers.forEach((answer, answerIndex) => {
+            const correctCheckbox = answer.querySelector('.correct-answer');
+            const answerText = answer.querySelector('.answer-text');
+
+            if (correctCheckbox) {
+                correctCheckbox.name = `correct_${index}_${answerIndex}`;
+            }
+            if (answerText) {
+                answerText.name = `answer_${index}_${answerIndex}`;
+            }
+        });
+    });
+}
+
+// Add new question
+function addQuestion() {
+    const template = document.getElementById('question-template');
+    const clone = template.content.cloneNode(true);
+    const container = document.getElementById('questions-container');
+    const noQuestionsDiv = document.getElementById('no-questions');
+    
+    // Hide "no questions" message
+    if (noQuestionsDiv) {
+        noQuestionsDiv.style.display = 'none';
+    }
+    
+    // Set question index
+    const existingQuestions = container.querySelectorAll('.question-item');
+    const newQuestionIndex = existingQuestions.length;
+    const questionDiv = clone.querySelector('.question-item');
+    questionDiv.dataset.questionIndex = newQuestionIndex;
+    clone.querySelector('.question-number').textContent = newQuestionIndex + 1;
+
+    // Set form field names
+   questionText.name = `question_${newQuestionIndex}`;
+   questionType.name = `question_type_${newQuestionIndex}`;
+   questionPoints.name = `points_${newQuestionIndex}`;
+
+    questionText.name = `question_${questionCounter - 1}`;
+    questionType.name = `question_type_${questionCounter - 1}`;
+    questionPoints.name = `points_${questionCounter - 1}`;
+
+    // Add event listeners
+    questionText.addEventListener('input', updatePreview);
+    questionType.addEventListener('change', function() {
+        handleQuestionTypeChange(this);
+        updateStats();
+    });
+    questionPoints.addEventListener('input', updateStats);
+
+    container.appendChild(clone);
+
+    // Add default answers
+    const answersContainer = questionDiv.querySelector('.answers-container');
+    addAnswer(questionDiv.querySelector('.btn-outline-success'));
+    addAnswer(questionDiv.querySelector('.btn-outline-success'));
+
+    updateQuestionCount();
+    updateStats();
+    updateSubmitButton();
+}
+
+// Remove question
+function removeQuestion(button) {
+    const questionDiv = button.closest('.question-item');
+    questionDiv.remove();
+
+    // Show "no questions" message if no questions left
+    const questionsContainer = document.getElementById('questions-container');
+    const questions = questionsContainer.querySelectorAll('.question-item');
+
+    if (questions.length === 0) {
+        const noQuestionsDiv = document.getElementById('no-questions');
+        if (noQuestionsDiv) {
+            noQuestionsDiv.style.display = 'block';
+        }
+    }
+
+    renumberAllQuestions();
+    updateQuestionCount();
+    updateStats();
+    updateSubmitButton();
+}
+
+// Add answer to question
+function addAnswer(button) {
+    const questionDiv = button.closest('.question-item');
+    const answersContainer = questionDiv.querySelector('.answers-container');
+    const answerCount = answersContainer.querySelectorAll('.answer-item').length;
+
+    if (answerCount >= 6) {
+        alert('Максимум 6 вариантов ответа на вопрос');
+        return;
+    }
+
+    const template = document.getElementById('answer-template');
+    const clone = template.content.cloneNode(true);
+
+    const questionIndex = questionDiv.dataset.questionIndex;
+    const answerIndex = answerCount;
+
+    // Set form field names
+    const correctRadio = clone.querySelector('.correct-answer');
+    const answerText = clone.querySelector('.answer-text');
+
+    correctRadio.name = `correct_${questionIndex}_${answerIndex}`;
+    answerText.name = `answer_${questionIndex}_${answerIndex}`;
+
+    // Add event listener
+    answerText.addEventListener('input', updateStats);
+
+    answersContainer.appendChild(clone);
+
+    // Update answer count
+    const answerCountInput = questionDiv.querySelector('.answer-count');
+    answerCountInput.value = answerCount + 1;
+    questionDiv.querySelector('.answer-count').name = `answer_count_${questionIndex}`;
+
+    updateStats();
+}
+
+// Remove answer
+function removeAnswer(button) {
+    const answerDiv = button.closest('.answer-item');
+    const questionDiv = button.closest('.question-item');
+    const answersContainer = questionDiv.querySelector('.answers-container');
+
+    // Don't allow removing if only 2 answers left
+    if (answersContainer.querySelectorAll('.answer-item').length <= 2) {
+        alert('Минимум 2 варианта ответа на вопрос');
+        return;
+    }
+
+    answerDiv.remove();
+    updateStats();
+}
+
+// Handle question type change
+function handleQuestionTypeChange(select) {
+    const questionDiv = select.closest('.question-item');
+    const answersContainer = questionDiv.querySelector('.answers-container');
+
+    if (select.value === 'true_false') {
+        // Clear existing answers
+        answersContainer.innerHTML = '';
+
+        // Add True/False answers
+        addTrueFalseAnswers(questionDiv);
+    }
+}
+
+// Add True/False answers
+function addTrueFalseAnswers(questionDiv) {
+    const answersContainer = questionDiv.querySelector('.answers-container');
+    const questionIndex = questionDiv.dataset.questionIndex;
+
+    // Add "Верно" answer
+    const trueDiv = document.createElement('div');
+    trueDiv.className = 'input-group mb-2 answer-item';
+    trueDiv.innerHTML = `
+        <div class="input-group-text">
+            <input type="checkbox" class="form-check-input correct-answer" name="correct_${questionIndex}_0" title="Правильный ответ">
+        </div>
+        <input type="text" class="form-control answer-text" name="answer_${questionIndex}_0" value="Верно" readonly>
+    `;
+
+    // Add "Неверно" answer
+    const falseDiv = document.createElement('div');
+    falseDiv.className = 'input-group mb-2 answer-item';
+    falseDiv.innerHTML = `
+        <div class="input-group-text">
+            <input type="radio" class="form-check-input correct-answer" name="correct_${questionIndex}_1" title="Правильный ответ">
+        </div>
+        <input type="text" class="form-control answer-text" name="answer_${questionIndex}_1" value="Неверно" readonly>
+    `;
+
+    answersContainer.appendChild(trueDiv);
+    answersContainer.appendChild(falseDiv);
+
+    // Update answer count
+    questionDiv.querySelector('.answer-count').value = 2;
+}
+
+// Update question numbers
+function updateQuestionNumbers() {
+    renumberAllQuestions(); // ← ПРОСТО ВЫЗЫВАЕМ НОВУЮ ФУНКЦИЮ
+}
+
+// Update question count
+function updateQuestionCount() {
+    const questionCount = document.querySelectorAll('.question-item').length;
+    document.getElementById('question_count').value = questionCount;
+}
+
+// Update preview
+function updatePreview() {
+    const title = document.getElementById('title').value || 'Название квиза';
+    const description = document.getElementById('description').value || 'Описание появится здесь';
+
+    document.getElementById('quiz-preview').innerHTML = `
+        <div class="text-center py-4">
+            <i class="fas fa-brain text-primary display-4 mb-3"></i>
+            <h6 class="text-primary">${title}</h6>
+            <p class="text-muted small">${description}</p>
+        </div>
+    `;
+}
+
+// Update statistics
+function updateStats() {
+    const questions = document.querySelectorAll('.question-item').length;
+    const timeLimit = document.getElementById('time_limit').value;
+
+    let totalPoints = 0;
+    let totalAnswers = 0;
+
+    document.querySelectorAll('.question-points').forEach(input => {
+        totalPoints += parseInt(input.value) || 1;
+    });
+
+    document.querySelectorAll('.answer-item').forEach(answer => {
+        totalAnswers++;
+    });
+
+    document.getElementById('stats-questions').textContent = questions;
+    document.getElementById('stats-points').textContent = totalPoints;
+    document.getElementById('stats-time').textContent = timeLimit;
+    document.getElementById('stats-answers').textContent = totalAnswers;
+}
+
+// Update submit button state
+function updateSubmitButton() {
+    const questions = document.querySelectorAll('.question-item').length;
+    const title = document.getElementById('title').value;
+    const submitBtn = document.getElementById('submit-btn');
+
+    if (questions > 0 && title.trim()) {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('btn-outline-success');
+        submitBtn.classList.add('btn-success');
+    } else {
+        submitBtn.disabled = true;
+        submitBtn.classList.remove('btn-success');
+        submitBtn.classList.add('btn-outline-success');
+    }
+}
+
+// Move question up/down
+function moveQuestion(button, direction) {
+    const questionDiv = button.closest('.question-item');
+    const container = document.getElementById('questions-container');
+
+    if (direction === 'up') {
+        const prev = questionDiv.previousElementSibling;
+        if (prev && prev.classList.contains('question-item')) {
+            container.insertBefore(questionDiv, prev);
+        }
+    } else {
+        const next = questionDiv.nextElementSibling;
+        if (next && next.classList.contains('question-item')) {
+            container.insertBefore(next, questionDiv);
+        }
+    }
+
+    updateQuestionNumbers();
+}
+
+// Initialize page
+document.addEventListener('DOMContentLoaded', function() {
+    // Add event listeners
+    document.getElementById('title').addEventListener('input', function() {
+        updatePreview();
+        updateSubmitButton();
+    });
+
+    document.getElementById('description').addEventListener('input', updatePreview);
+    document.getElementById('time_limit').addEventListener('input', updateStats);
+
+    // Form validation
+    document.getElementById('quiz-form').addEventListener('submit', function(e) {
+        const questions = document.querySelectorAll('.question-item');
+
+        if (questions.length === 0) {
+            e.preventDefault();
+            alert('Добавьте хотя бы один вопрос');
+            return;
+        }
+
+        // Validate each question has at least one correct answer
+        let hasError = false;
+        questions.forEach((question, index) => {
+            const correctAnswers = question.querySelectorAll('.correct-answer:checked');
+            if (correctAnswers.length === 0) {
+                hasError = true;
+                alert(`Вопрос ${index + 1} должен иметь хотя бы один правильный ответ`);
+            }
+        });
+        
+        if (hasError) {
+            e.preventDefault();
+        }
+    });
+    
+    // Initial setup
+    updatePreview();
+    updateStats();
+    updateSubmitButton();
+});
+</script>
+{% endblock %}
